@@ -67,6 +67,7 @@ SUPPORTED_EXCHANGES = [
     "krakenfutures",
     "okx",
     "myokx",
+    "mt5",
 ]
 
 # either the main, or replacement methods (array) is required

@@ -1,0 +1,2 @@
+"""GoldTrade AI tests."""
+

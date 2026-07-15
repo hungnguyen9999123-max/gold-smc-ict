@@ -546,7 +546,7 @@ AVAILABLE_CLI_OPTIONS = {
     ),
     "exchange": Arg(
         "--exchange",
-        help="Exchange name. Only valid if no config is provided.",
+        help="Broker/exchange name. Use `mt5` for GoldTrade AI. Only valid if no config is provided.",
     ),
     "timeframes": Arg(
         "-t",

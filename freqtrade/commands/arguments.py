@@ -378,7 +378,7 @@ class Arguments:
 
         # Build main command
         self.parser = ArgumentParser(
-            prog="freqtrade", description="Free, open source crypto trading bot"
+            prog="goldtrade", description="GoldTrade AI - XAUUSD trading platform"
         )
         self._build_args(optionlist=ARGS_MAIN, parser=self.parser)
 

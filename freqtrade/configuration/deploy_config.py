@@ -3,7 +3,7 @@ import secrets
 from pathlib import Path
 from typing import Any
 
-from questionary import Separator, prompt
+from questionary import prompt
 
 from freqtrade.constants import UNLIMITED_STAKE_AMOUNT
 from freqtrade.exceptions import OperationalException
@@ -49,8 +49,6 @@ def ask_user_config() -> dict[str, Any]:
     """
 
     from freqtrade.configuration.detect_environment import running_in_docker
-    from freqtrade.exchange import available_exchanges
-
     questions: list[dict[str, Any]] = [
         {
             "type": "confirm",
@@ -62,7 +60,7 @@ def ask_user_config() -> dict[str, Any]:
             "type": "text",
             "name": "stake_currency",
             "message": "Please insert your stake currency:",
-            "default": "USDT",
+            "default": "USD",
         },
         {
             "type": "text",
@@ -80,6 +78,24 @@ def ask_user_config() -> dict[str, Any]:
             "message": "Please insert max_open_trades (Integer or -1 for unlimited open trades):",
             "default": "3",
             "validate": lambda val: validate_is_int(val),
+        },
+        {
+            "type": "text",
+            "name": "broker_name",
+            "message": "Please insert your broker name:",
+            "default": "XM",
+        },
+        {
+            "type": "text",
+            "name": "goldtrade_symbol",
+            "message": "Please insert your MT5 symbol:",
+            "default": "XAUUSD",
+        },
+        {
+            "type": "text",
+            "name": "goldtrade_account_name",
+            "message": "Please insert your GoldTrade account name:",
+            "default": "goldtrade-main",
         },
         {
             "type": "select",
@@ -106,52 +122,38 @@ def ask_user_config() -> dict[str, Any]:
         {
             "type": "select",
             "name": "exchange_name",
-            "message": "Select exchange",
+            "message": "Select MT5 broker preset",
             "choices": [
-                "binance",
-                "binanceus",
-                "bingx",
-                "gate",
-                "htx",
-                "kraken",
-                "kucoin",
-                "okx",
-                Separator("------------------"),
-                "other",
+                "mt5",
+                "xm",
+                "exness",
+                "icmarkets",
             ],
         },
         {
-            "type": "confirm",
-            "name": "trading_mode",
-            "message": "Do you want to trade Perpetual Swaps (perpetual futures)?",
-            "default": False,
-            "filter": lambda val: "futures" if val else "spot",
-            "when": lambda x: x["exchange_name"] in ["binance", "gate", "okx", "bybit"],
-        },
-        {
-            "type": "autocomplete",
-            "name": "exchange_name",
-            "message": "Type your exchange name (Must be supported by ccxt)",
-            "choices": available_exchanges(),
-            "when": lambda x: x["exchange_name"] == "other",
-        },
-        {
-            "type": "password",
-            "name": "exchange_key",
-            "message": "Insert Exchange Key",
+            "type": "text",
+            "name": "mt5_login",
+            "message": "Insert MT5 login",
             "when": lambda x: not x["dry_run"],
         },
         {
             "type": "password",
-            "name": "exchange_secret",
-            "message": "Insert Exchange Secret",
+            "name": "mt5_password",
+            "message": "Insert MT5 password",
             "when": lambda x: not x["dry_run"],
         },
         {
-            "type": "password",
-            "name": "exchange_key_password",
-            "message": "Insert Exchange API Key password",
-            "when": lambda x: not x["dry_run"] and x["exchange_name"] in ("kucoin", "okx"),
+            "type": "text",
+            "name": "mt5_server",
+            "message": "Insert MT5 server",
+            "when": lambda x: not x["dry_run"],
+        },
+        {
+            "type": "text",
+            "name": "mt5_path",
+            "message": "Insert MT5 terminal path (optional)",
+            "default": "",
+            "when": lambda x: not x["dry_run"],
         },
         {
             "type": "confirm",
@@ -209,6 +211,14 @@ def ask_user_config() -> dict[str, Any]:
     # Ensure default is set for non-futures exchanges
     answers["trading_mode"] = answers.get("trading_mode", "spot")
     answers["margin_mode"] = "isolated" if answers.get("trading_mode") == "futures" else ""
+    selected_broker = answers.get("exchange_name", "mt5")
+    answers["broker_name"] = (
+        selected_broker.upper() if selected_broker != "mt5" else answers.get("broker_name") or "XM"
+    )
+    answers["exchange_name"] = "mt5"
+    answers["exchange_key"] = answers.get("mt5_login", "")
+    answers["exchange_secret"] = answers.get("mt5_password", "")
+    answers["exchange_key_password"] = answers.get("mt5_server", "")
     # Force JWT token to be a random string
     answers["api_server_jwt_key"] = secrets.token_hex()
     answers["api_server_ws_token"] = secrets.token_urlsafe(25)
@@ -224,16 +234,11 @@ def deploy_new_config(config_path: Path, selections: dict[str, Any]) -> None:
     """
     from jinja2.exceptions import TemplateNotFound
 
-    from freqtrade.exchange import MAP_EXCHANGE_CHILDCLASS
     from freqtrade.util import render_template
 
     try:
-        exchange_template = MAP_EXCHANGE_CHILDCLASS.get(
-            selections["exchange_name"], selections["exchange_name"]
-        )
-
         selections["exchange"] = render_template(
-            templatefile=f"subtemplates/exchange_{exchange_template}.j2", arguments=selections
+            templatefile="subtemplates/exchange_mt5.j2", arguments=selections
         )
     except TemplateNotFound:
         selections["exchange"] = render_template(

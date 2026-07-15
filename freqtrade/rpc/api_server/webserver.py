@@ -87,6 +87,10 @@ _OPENAPI_TAGS = [
         "name": "Webserver",
         "description": (f"Webserver related endpoints - {_WEBSERVER_MODE_ONLY}."),
     },
+    {
+        "name": "GoldTrade",
+        "description": "GoldTrade AI dashboard and runtime endpoints.",
+    },
 ]
 
 
@@ -146,7 +150,7 @@ class ApiServer(RPCHandler):
         api_config = self._config["api_server"]
 
         self.app = FastAPI(
-            title="Freqtrade API",
+            title="GoldTrade AI API",
             docs_url="/docs" if api_config.get("enable_openapi", False) else None,
             redoc_url=None,
             default_response_class=FTJSONResponse,
@@ -214,6 +218,7 @@ class ApiServer(RPCHandler):
         from freqtrade.rpc.api_server.api_ws import router as ws_router
         from freqtrade.rpc.api_server.deps import is_trading_mode, is_webserver_mode
         from freqtrade.rpc.api_server.web_ui import router_ui
+        from goldtrade.dashboard.router import router as goldtrade_router
 
         app.include_router(api_v1_public, prefix="/api/v1")
 
@@ -275,6 +280,12 @@ class ApiServer(RPCHandler):
             prefix="/api/v1",
             tags=["Recursive Analysis", "Webserver"],
             dependencies=[Depends(http_basic_or_jwt_token), Depends(is_webserver_mode)],
+        )
+        app.include_router(
+            goldtrade_router,
+            prefix="/api/v1",
+            tags=["GoldTrade"],
+            dependencies=[Depends(http_basic_or_jwt_token)],
         )
         app.include_router(ws_router, prefix="/api/v1")
         # UI Router MUST be last!

@@ -94,6 +94,12 @@ def init_db(db_url: str) -> None:
     )
     WalletHistory.session = Trade.session
 
+    # Import GoldTrade AI persistence models so they are registered on the shared metadata.
+    try:  # pragma: no cover - optional extension
+        import goldtrade.persistence.models  # noqa: F401
+    except Exception:
+        logger.debug("GoldTrade AI models not available - continuing with core Freqtrade schema.")
+
     previous_tables = inspect(engine).get_table_names()
     ModelBase.metadata.create_all(engine)
     check_migrate(engine, decl_base=ModelBase, previous_tables=previous_tables)

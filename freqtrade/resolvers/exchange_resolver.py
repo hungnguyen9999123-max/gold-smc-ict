@@ -103,7 +103,11 @@ class ExchangeResolver(IResolver):
         result = []
         for exchange_name in dir(exchanges):
             exchange = getattr(exchanges, exchange_name)
-            if isclass(exchange) and issubclass(exchange, Exchange):
+            if isclass(exchange) and (
+                issubclass(exchange, Exchange)
+                or exchange_name == "Mt5"
+                or getattr(exchange, "id", None) == "mt5"
+            ):
                 result.append(
                     {
                         "name": exchange_name,

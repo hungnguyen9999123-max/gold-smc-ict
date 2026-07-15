@@ -1,36 +1,42 @@
----
 services:
-  freqtrade:
-    image: freqtradeorg/freqtrade:stable
-    # image: freqtradeorg/freqtrade:develop
-    # Use plotting image
-    # image: freqtradeorg/freqtrade:develop_plot
-    # # Enable GPU Image and GPU Resources (only relevant for freqAI)
-    # # Make sure to uncomment the whole deploy section
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: 1
-    #           capabilities: [gpu]
-    # Build step - only needed when additional dependencies are needed
-    # build:
-    #   context: .
-    #   dockerfile: "./docker/Dockerfile.custom"
+  postgres:
+    image: postgres:18
+    container_name: goldtrade-postgres
     restart: unless-stopped
-    container_name: freqtrade
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-goldtrade}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
     volumes:
-      - "./user_data:/freqtrade/user_data"
-    # Expose api on port 8080 (localhost only)
-    # Please read the https://www.freqtrade.io/en/stable/rest-api/ documentation
-    # for more information.
+      - postgres_data:/var/lib/postgresql/data
+
+  goldtrade:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: goldtrade-ai
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    env_file:
+      - .env
+    environment:
+      GOLDTRADE_DATABASE_URL: ${GOLDTRADE_DATABASE_URL:-postgresql://postgres:PASSWORD@postgres:5432/goldtrade}
+    volumes:
+      - ./user_data:/freqtrade/user_data
     ports:
       - "127.0.0.1:8080:8080"
-    # Default command used when running `docker compose up`
     command: >
-      trade
-      --logfile /freqtrade/user_data/logs/freqtrade.log
-      --db-url sqlite:////freqtrade/user_data/tradesv3.sqlite
+      goldtrade trade
+      --logfile /freqtrade/user_data/logs/goldtrade.log
+      --db-url ${GOLDTRADE_DATABASE_URL:-postgresql://postgres:PASSWORD@postgres:5432/goldtrade}
       --config /freqtrade/user_data/config.json
-      --strategy SampleStrategy
+      --strategy GoldTradeSMCICTStrategy
+
+volumes:
+  postgres_data:
+

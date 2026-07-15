@@ -3,15 +3,15 @@ requires = ["setuptools >= 64.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "freqtrade"
+name = "goldtrade-ai"
 dynamic = ["version"]
 
 authors = [
-  {name = "Freqtrade Team"},
-  {name = "Freqtrade Team", email = "freqtrade@protonmail.com"},
+  {name = "GoldTrade AI Team"},
+  {name = "GoldTrade AI Team", email = "support@goldtrade.ai"},
 ]
 
-description = "Freqtrade - Crypto Trading Bot"
+description = "GoldTrade AI - XAUUSD trading platform for MetaTrader 5"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "GPLv3"}
@@ -134,13 +134,14 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/freqtrade/freqtrade"
-Documentation = "https://freqtrade.io"
-"Bug Tracker" = "https://github.com/freqtrade/freqtrade/issues"
+Homepage = "https://github.com/goldtrade-ai/goldtrade-ai"
+Documentation = "https://goldtrade.ai"
+"Bug Tracker" = "https://github.com/goldtrade-ai/goldtrade-ai/issues"
 
 
 [project.scripts]
 freqtrade = "freqtrade.main:main"
+goldtrade = "goldtrade.main:main"
 
 [tool.setuptools]
 include-package-data = true
@@ -148,7 +149,7 @@ zip-safe = false
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["freqtrade*"]
+include = ["freqtrade*", "goldtrade*"]
 exclude = ["tests", "tests.*", "user_data", "user_data*"]
 namespaces = true
 

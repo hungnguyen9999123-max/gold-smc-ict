@@ -51,7 +51,10 @@ def available_exchanges(ccxt_module: CcxtModuleType | None = None) -> list[str]:
     Return exchanges available to the bot, i.e. non-bad exchanges in the ccxt list
     """
     exchanges = ccxt_exchanges(ccxt_module)
-    return [x for x in exchanges if validate_exchange(x)[0]]
+    available = [x for x in exchanges if validate_exchange(x)[0]]
+    if "mt5" not in available:
+        available.append("mt5")
+    return available
 
 
 def _exchange_has_helper(ex_mod: ccxt.Exchange, required: dict[str, list[str]]) -> list[str]:
@@ -74,6 +77,8 @@ def validate_exchange(exchange: str) -> tuple[bool, str, str, ccxt.Exchange | No
     returns: can_use, reason, exchange_object
         with Reason including both missing and missing_opt
     """
+    if exchange.lower() == "mt5":
+        return True, "", "", None
     try:
         ex_mod = getattr(ccxt.pro, exchange.lower())()
     except AttributeError:
@@ -147,6 +152,8 @@ def list_available_exchanges(all_exchanges: bool) -> list[ValidExchangesType]:
     :return: List of tuples with exchangename, valid, reason.
     """
     exchanges = ccxt_exchanges() if all_exchanges else available_exchanges()
+    if "mt5" not in exchanges:
+        exchanges = [*exchanges, "mt5"]
     from freqtrade.resolvers.exchange_resolver import ExchangeResolver
 
     subclassed = {e["name"].lower(): e for e in ExchangeResolver.search_all_objects({}, False)}

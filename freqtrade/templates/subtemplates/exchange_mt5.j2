@@ -1,0 +1,17 @@
+"exchange": {
+    "name": "mt5",
+    "broker_name": "{{ broker_name | default(exchange_name, true) }}",
+    "platform": "MetaTrader 5",
+    "symbol": "{{ goldtrade_symbol | default('XAUUSD', true) }}",
+    "account_name": "{{ goldtrade_account_name | default('goldtrade-main', true) }}",
+    "login": "{{ mt5_login | default(exchange_key, true) }}",
+    "password": "{{ mt5_password | default(exchange_secret, true) }}",
+    "server": "{{ mt5_server | default(exchange_key_password, true) }}",
+    "path": "{{ mt5_path | default('', true) }}",
+    "simulate": {{ dry_run | lower }},
+    "pair_whitelist": [
+        "XAU/USD"
+    ],
+    "pair_blacklist": [
+    ]
+}

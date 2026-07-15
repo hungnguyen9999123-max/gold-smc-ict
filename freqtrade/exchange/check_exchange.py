@@ -39,6 +39,10 @@ def check_exchange(config: Config, check_for_bad: bool = True) -> bool:
             f"{', '.join(available_exchanges())}"
         )
 
+    if exchange == "mt5":
+        logger.info('Exchange "mt5" is enabled through the GoldTrade AI MT5 broker adapter.')
+        return True
+
     if not is_exchange_known_ccxt(exchange):
         raise OperationalException(
             f'Exchange "{exchange}" is not known to the ccxt library '
