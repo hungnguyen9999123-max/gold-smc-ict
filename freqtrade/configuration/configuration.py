@@ -114,6 +114,25 @@ class Configuration:
         # Check if the exchange set by the user is supported
         check_exchange(config, config.get("experimental", {}).get("block_bad_exchanges", True))
 
+        # MT5 trades a fixed, explicitly configured symbol.  The regular
+        # VolumePairList depends on a CCXT market-wide volume feed, which is
+        # unavailable for this broker adapter and unsupported by Freqtrade's
+        # backtesting engine.  Use the configured whitelist in backtests
+        # while leaving the live-trading pairlist untouched.
+        if (
+            config.get("runmode") == RunMode.BACKTEST
+            and config.get("exchange", {}).get("name") == "mt5"
+            and any(
+                pairlist.get("method") == "VolumePairList"
+                for pairlist in config.get("pairlists", [])
+            )
+        ):
+            config["pairlists"] = [{"method": "StaticPairList"}]
+            logger.info(
+                "Using StaticPairList for MT5 backtesting because VolumePairList "
+                "requires a market-wide CCXT volume feed."
+            )
+
         self._resolve_pairs_list(config)
 
         process_temporary_deprecated_settings(config)

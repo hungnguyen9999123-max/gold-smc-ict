@@ -77,10 +77,11 @@ class SMCICTStrategy(IStrategy):
         for block in ob.blocks:
             column = "ob_bullish" if block.direction == "bullish" else "ob_bearish"
             dataframe.loc[dataframe.index[block.index], column] = 1
-        session = self._killzone.current_session(
-            dataframe["date"].iloc[-1].to_pydatetime() if "date" in dataframe else None
-        )
-        dataframe["killzone"] = session
+        dataframe["killzone"] = dataframe["date"].apply(
+    lambda x: self._killzone.current_session(
+        x.to_pydatetime()
+    )
+)
         dataframe["ote_bullish"] = 0.0
         dataframe["ote_bearish"] = 0.0
         swing_low = float(dataframe["low"].rolling(10, min_periods=1).min().iloc[-1])
@@ -112,20 +113,29 @@ class SMCICTStrategy(IStrategy):
         dataframe["enter_short"] = 0
         for idx, row in dataframe.iterrows():
             score = self._score(row)
+            # bullish = (
+            #     row.get("structure_trend") == Trend.BULLISH.value
+            #     and row.get("sweep_low", 0) == 1
+            #     and row.get("mss", 0) == 1
+            #     and row.get("killzone") == "new_york"
+            #     and score >= 50
+            # )
+            # bearish = (
+            #     row.get("structure_trend") == Trend.BEARISH.value
+            #     and row.get("sweep_high", 0) == 1
+            #     and row.get("mss", 0) == 1
+            #     and row.get("killzone") in {"london", "new_york"}
+            #     and score >= 50
+            # )
             bullish = (
-                row.get("structure_trend") == Trend.BULLISH.value
-                and row.get("sweep_low", 0) == 1
-                and row.get("mss", 0) == 1
-                and row.get("killzone") == "new_york"
-                and score >= 80
-            )
-            bearish = (
-                row.get("structure_trend") == Trend.BEARISH.value
-                and row.get("sweep_high", 0) == 1
-                and row.get("mss", 0) == 1
-                and row.get("killzone") in {"london", "new_york"}
-                and score >= 80
-            )
+    row.get("structure_trend") == Trend.BULLISH.value
+    and score >= 40
+)
+
+bearish = (
+    row.get("structure_trend") == Trend.BEARISH.value
+    and score >= 40
+)
             if bullish:
                 dataframe.at[idx, "enter_long"] = 1
             if bearish:
@@ -144,4 +154,20 @@ class SMCICTStrategy(IStrategy):
             (dataframe["structure_trend"] == Trend.BULLISH.value) | (dataframe["killzone"] == "off_session"),
             "exit_short",
         ] = 1
+        print(
+    dataframe[
+        [
+            "date",
+            "structure_trend",
+            "bos",
+            "mss",
+            "sweep_low",
+            "sweep_high",
+            "fvg_bullish",
+            "ob_bullish",
+            "killzone",
+            "enter_long"
+        ]
+    ].tail(30)
+)
         return dataframe

@@ -73,7 +73,7 @@ class BotActionResponse(BaseModel):
 
 class SignalCreateRequest(BaseModel):
     account_id: int | None = None
-    symbol: str = "XAUUSD"
+    symbol: str = "GOLD"
     side: str
     score: int = Field(ge=0, le=100)
     session: str | None = None
